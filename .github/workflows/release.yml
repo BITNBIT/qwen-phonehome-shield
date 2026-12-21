@@ -4,8 +4,6 @@ name: Release
 on:
   release:
     types: [published]
-  push:
-    tags: ["v*"]
 
 permissions:
   contents: write
@@ -27,6 +25,5 @@ jobs:
           Copy-Item README.md, LICENSE -Destination $d
           $zip = "Qwen_Phone-Home_Shield_v$v.zip"
           Compress-Archive -Path $d -DestinationPath $zip
-          gh release view "$env:GITHUB_REF_NAME" *> $null
-          if ($LASTEXITCODE -eq 0) { gh release upload "$env:GITHUB_REF_NAME" $zip --clobber }
-          else { gh release create "$env:GITHUB_REF_NAME" $zip --title "Qwen Phone-Home Shield $v" --notes "Vedi README." }
+          gh release upload "$env:GITHUB_REF_NAME" $zip --clobber
+          if ($LASTEXITCODE -ne 0) { throw "upload non riuscito" }
