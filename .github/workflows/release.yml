@@ -1,0 +1,32 @@
+name: Release
+
+# Releases -> Draft a new release -> tag "v2.1.0" -> Publish: il workflow allega lo zip.
+on:
+  release:
+    types: [published]
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = [regex]::Match((Get-Content windows\QwenShield.ps1 -Raw), '\$Version = "([0-9.]+)"').Groups[1].Value
+          if ("v$v" -ne "$env:GITHUB_REF_NAME") { throw "Il tag non corrisponde alla versione $v" }
+          $d = "Qwen_Phone-Home_Shield"
+          New-Item -ItemType Directory $d | Out-Null
+          Copy-Item windows, linux-macos, blocklist -Destination $d -Recurse
+          Copy-Item README.md, LICENSE -Destination $d
+          $zip = "Qwen_Phone-Home_Shield_v$v.zip"
+          Compress-Archive -Path $d -DestinationPath $zip
+          gh release view "$env:GITHUB_REF_NAME" *> $null
+          if ($LASTEXITCODE -eq 0) { gh release upload "$env:GITHUB_REF_NAME" $zip --clobber }
+          else { gh release create "$env:GITHUB_REF_NAME" $zip --title "Qwen Phone-Home Shield $v" --notes "Vedi README." }

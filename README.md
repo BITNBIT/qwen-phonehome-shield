@@ -46,12 +46,12 @@ Se non rispondi entro 2 minuti vale **No, non accetto**. Il link è solo testo d
 - **B — c'è un altro firewall** (Norton, Kaspersky, Bitdefender, ESET…): la connessione nuova viene **tagliata subito**
   e ti viene chiesto; se usa IPv6 l'AI viene messa **in pausa** mentre decidi. Per la protezione completa, la modalità A.
 
-**Privacy:** il programma non manda niente a nessuno. Niente statistiche, niente controllo aggiornamenti, niente account.
+**Privacy:** il programma non manda niente a nessuno. Niente statistiche, niente account, nessun controllo automatico degli aggiornamenti: in **Manage-Guard.bat** c'è il pulsante «Cerca aggiornamenti», che legge la pagina pubblica delle release solo quando lo premi.
 Il nome dei siti lo legge dalla memoria DNS del tuo PC. Le tue liste e il registro restano in `C:\ProgramData\QwenShield`.
 
 ## Download e uso
 1. Dalla pagina **[Releases](https://github.com/BITNBIT/qwen-phonehome-shield/releases/latest)** scarica
-   `Qwen_Phone-Home_Shield_v2.0.0.zip` ed estrailo dove vuoi.
+   `Qwen_Phone-Home_Shield_v2.1.0.zip` ed estrailo dove vuoi.
 2. Apri la cartella `windows`:
    - **`Enable-Shield.bat`** → **ATTIVA** (chiede i permessi di amministratore). Trova da solo i programmi AI del PC
      e mette lo scudo vicino all'orologio.
@@ -153,9 +153,9 @@ tools can build its own way out. This tool puts **you** between your AI and the 
 - **Your lists:** `allowed.txt` (supports `*.yourdomain.com`, IPs, networks) and `blocked.txt`.
 - **Mode A** (Windows Firewall): nothing leaves until you accept. **Mode B** (Norton, Kaspersky, Bitdefender…): new connections
   are cut at once and you are asked; IPv6 connections pause the AI while you decide.
-- **Privacy:** sends nothing anywhere. No telemetry, no update check. Host names come from your PC's DNS cache.
+- **Privacy:** sends nothing anywhere. No telemetry, no automatic update check (Manage-Guard.bat has a "Check for updates" button that reads the public releases page only when you press it). Host names come from your PC's DNS cache.
 
-**Use:** download `Qwen_Phone-Home_Shield_v2.0.0.zip` from
+**Use:** download `Qwen_Phone-Home_Shield_v2.1.0.zip` from
 [Releases](https://github.com/BITNBIT/qwen-phonehome-shield/releases/latest), extract, open `windows`:
 `Enable-Shield.bat` (on) · `Disable-Shield.bat` (off, byte-for-byte restore) · `Manage-Guard.bat` (programs, lists, log) ·
 `Scan-only.bat` (find Qwen3.8 models). The interface follows your Windows language (Italian or English).

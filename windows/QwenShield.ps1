@@ -11,8 +11,9 @@
   3. Your own lists: allowed.txt / blocked.txt / programs.txt in %ProgramData%\QwenShield
   4. Scan: lists the Qwen3.8 models on this PC.
 
-  Nothing is ever sent anywhere by this program: no telemetry, no update check. Host names are
-  read from the PC's own DNS cache. Everything is reversible with Disable-Shield.bat.
+  Nothing is ever sent anywhere by this program: no telemetry, no automatic update check (the
+  settings window has a "Check for updates" button that reads the public releases page only when
+  you press it). Host names are read from the PC's own DNS cache. Everything is reversible with Disable-Shield.bat.
 
   Usage: QwenShield.ps1 -Action Enable|Disable|Scan|Manage|Status|Watch [-NoGuard] [-NoDriveScan]
 #>
@@ -27,7 +28,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$Version = "2.0.0"
+$Version = "2.1.0"
 $Repo = "https://github.com/BITNBIT/qwen-phonehome-shield"
 $Start = "# >>> qwen-phonehome-shield >>> (do not edit this block; remove it with Disable-Shield.bat)"
 $End = "# <<< qwen-phonehome-shield <<<"
@@ -612,7 +613,7 @@ function Show-Manage {
     [System.Windows.Forms.Application]::EnableVisualStyles()
     $f = New-Object System.Windows.Forms.Form
     $f.Text = "Qwen Phone-Home Shield - $(T 'gestione' 'settings')"; $f.StartPosition = "CenterScreen"
-    $f.Font = New-Object System.Drawing.Font("Segoe UI", 10); $f.ClientSize = New-Object System.Drawing.Size(720, 470)
+    $f.Font = New-Object System.Drawing.Font("Segoe UI", 10); $f.ClientSize = New-Object System.Drawing.Size(720, 520)
     $f.Icon = [System.Drawing.SystemIcons]::Shield; $f.BackColor = [System.Drawing.Color]::White
     $other = Get-OtherFirewall
     $info = New-Object System.Windows.Forms.Label
@@ -636,7 +637,37 @@ function Show-Manage {
     & $mk (T "Siti autorizzati" "Allowed sites") 16 392 220 { Start-Process notepad.exe (Join-Path $Data "allowed.txt") }
     & $mk (T "Siti bloccati" "Blocked sites") 246 392 200 { Start-Process notepad.exe (Join-Path $Data "blocked.txt") }
     & $mk (T "Registro" "Log") 456 392 248 { Start-Process notepad.exe (Join-Path $Data "log.txt") }
+    & $mk (T "Cerca aggiornamenti (solo ora, su GitHub)" "Check for updates (now only, on GitHub)") 16 444 688 { Show-UpdateCheck }
     [void]$f.ShowDialog()
+}
+
+# Only when the user presses the button: reads the public releases page, sends nothing.
+function Get-LatestVersion {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $r = Invoke-RestMethod -Uri "https://api.github.com/repos/BITNBIT/qwen-phonehome-shield/releases/latest" `
+        -Headers @{ "User-Agent" = "QwenShield/$Version"; "Accept" = "application/vnd.github+json" } -TimeoutSec 15
+    return ([string]$r.tag_name).TrimStart("v", "V")
+}
+
+function Test-NewerVersion($candidate, $current) {
+    $a = $null; $b = $null
+    if (-not [version]::TryParse([string]$candidate, [ref]$a) -or -not [version]::TryParse([string]$current, [ref]$b)) { return $false }
+    return $a -gt $b
+}
+
+function Show-UpdateCheck {
+    Add-Type -AssemblyName System.Windows.Forms
+    try { $latest = Get-LatestVersion } catch {
+        [void][System.Windows.Forms.MessageBox]::Show((T "GitHub non raggiungibile. Riprova più tardi." "GitHub not reachable. Try again later."), "Qwen Phone-Home Shield")
+        return
+    }
+    if (Test-NewerVersion $latest $Version) {
+        $q = [System.Windows.Forms.MessageBox]::Show((T "È disponibile la versione $latest (hai la $Version). Aprire la pagina di download?" "Version $latest is available (you have $Version). Open the download page?"),
+            "Qwen Phone-Home Shield", "YesNo", "Information")
+        if ($q -eq "Yes") { Start-Process "$Repo/releases/latest" }
+    } else {
+        [void][System.Windows.Forms.MessageBox]::Show((T "Hai già la versione più recente ($Version)." "You already have the latest version ($Version)."), "Qwen Phone-Home Shield")
+    }
 }
 
 # ---------------------------------------------------------------- scan (models + AI programs)

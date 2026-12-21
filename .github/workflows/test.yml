@@ -1,0 +1,48 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sintassi PowerShell
+        shell: powershell
+        run: |
+          $err = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$pwd\windows\QwenShield.ps1", [ref]$null, [ref]$err) | Out-Null
+          if ($err) { $err; throw 'QwenShield.ps1 non valido' }
+      - name: Confronto delle versioni e lettura delle release
+        shell: powershell
+        run: |
+          $src = Get-Content windows\QwenShield.ps1 -Raw
+          $ast = [System.Management.Automation.Language.Parser]::ParseInput($src, [ref]$null, [ref]$null)
+          foreach ($n in 'Test-NewerVersion', 'Get-LatestVersion') {
+            $fn = $ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq $n }, $true) | Select-Object -First 1
+            if (-not $fn) { throw "manca $n" }
+            Invoke-Expression $fn.Extent.Text
+          }
+          $Version = '2.1.0'
+          if (-not (Test-NewerVersion '2.2.0' '2.1.0')) { throw 'confronto errato' }
+          if (Test-NewerVersion '2.0.9' '2.1.0') { throw 'confronto errato' }
+          if (Test-NewerVersion 'prova' '2.1.0') { throw 'confronto errato' }
+          $v = Get-LatestVersion
+          "Ultima release pubblicata: $v"
+      - name: Stato in sola lettura
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File windows\QwenShield.ps1 -Action Status -HostsPath "$env:RUNNER_TEMP\hosts"
+        continue-on-error: true
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n linux-macos/qwen-shield.sh
+      - run: shellcheck -S error linux-macos/qwen-shield.sh
